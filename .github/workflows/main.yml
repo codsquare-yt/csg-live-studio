@@ -4,6 +4,9 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./csglive-mod
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 21
@@ -21,4 +24,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: csglive-studio-1.0.1-mc26.3
-          path: build/libs/*.jar
+          path: csglive-mod/build/libs/*.jar
