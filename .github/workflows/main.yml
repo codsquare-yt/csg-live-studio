@@ -4,9 +4,6 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./csglive-mod
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 21
@@ -18,10 +15,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.0.0'
-      - name: Build Mod JAR
-        run: gradle build
+      - name: Strip .txt extensions & Build Mod JAR
+        run: |
+          find . -type f -name "*.txt" | while read f; do mv "$f" "${f%.txt}"; done
+          gradle build
       - name: Upload Compiled Mod
         uses: actions/upload-artifact@v4
         with:
           name: csglive-studio-1.0.1-mc26.3
-          path: csglive-mod/build/libs/*.jar
+          path: build/libs/*.jar
