@@ -14,6 +14,6 @@ public abstract class MinecraftMixin {
       at = {@At("TAIL")}
    )
    private void csglive$afterFrame(boolean var1, CallbackInfo var2) {
-      StreamAndRecordEngine.onFrameEnd((Minecraft)this);
+      StreamAndRecordEngine.onFrameEnd((Minecraft) (Object) this);
    }
 }
