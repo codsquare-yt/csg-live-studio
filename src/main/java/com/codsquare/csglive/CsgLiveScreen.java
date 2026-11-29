@@ -1,7 +1,9 @@
 package com.codsquare.csglive;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.IntConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -127,7 +129,7 @@ public class CsgLiveScreen extends Screen {
       this.keyBox.setMaxLength(128);
       this.keyBox.setValue(CsgLiveConfig.streamKey);
       this.keyBox.setHint(Component.literal("Stream Key"));
-      this.keyBox.setFormatter((txt, pos) -> FormattedCharSequence.forward(this.keyVisible ? txt : "*".repeat(txt.length()), Style.EMPTY));
+      applyKeyMask(this.keyBox);
       this.keyBox.setResponder(txt -> CsgLiveConfig.streamKey = txt.trim());
       this.addWidget(this.keyBox);
 
@@ -143,6 +145,19 @@ public class CsgLiveScreen extends Screen {
       )).danger(StreamAndRecordEngine::wantsRecord));
       this.btns.add(new StudioUi.Btn(this.rx + 6, this.ry + 116, this.rw - 12, 20,
          () -> "MANAGE BROADCAST", b -> Minecraft.getInstance().gui.setScreen(new ManageBroadcastScreen(this))));
+   }
+
+   private void applyKeyMask(EditBox box) {
+      BiFunction<String, Integer, FormattedCharSequence> fn = (txt, pos) ->
+         FormattedCharSequence.forward(this.keyVisible ? txt : "*".repeat(txt.length()), Style.EMPTY);
+      try {
+         for (Method m : EditBox.class.getMethods()) {
+            if ((m.getName().equals("addFormatter") || m.getName().equals("setFormatter")) && m.getParameterCount() == 1) {
+               m.invoke(box, fn);
+               return;
+            }
+         }
+      } catch (Throwable ignored) {}
    }
 
    private EditBox num(int x, int y, int w, String label, int val, IntConsumer setter) {
