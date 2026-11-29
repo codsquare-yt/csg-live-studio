@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "csglive",
+  "version": "${version}",
+  "name": "CSG Live Studio",
+  "description": "OBS-free 1080p hardware-accelerated recorder & RTMP streamer with Title Screen, Mic capture and customizable UI overlays.",
+  "authors": [ "Codsquare Gaming" ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [ "com.codsquare.csglive.CsgLiveClient" ]
+  },
+  "mixins": [ "csglive.mixins.json" ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.3",
+    "java": ">=21"
+  }
+}
