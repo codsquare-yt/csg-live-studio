@@ -16,6 +16,6 @@ public abstract class ScreenMixin {
       at = {@At("TAIL")}
    )
    private void csglive$overlays(GuiGraphicsExtractor var1, int var2, int var3, float var4, CallbackInfo var5) {
-      OverlayRenderer.renderOnScreen(var1, Minecraft.getInstance(), (Screen)this);
+      OverlayRenderer.renderOnScreen(var1, Minecraft.getInstance(), (Screen) (Object) this);
    }
 }
