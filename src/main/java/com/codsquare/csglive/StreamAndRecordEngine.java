@@ -1,9 +1,6 @@
 package com.codsquare.csglive;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.lang.ProcessBuilder.Redirect;
 import java.lang.reflect.Method;
@@ -64,9 +61,6 @@ public final class StreamAndRecordEngine {
    private static Path recVideo;
    private static Path recWav;
    private static Path recFinal;
-   private static GpuBuffer readBuf;
-   private static int readBufBytes;
-   private static volatile boolean inFlight;
    private static long nextEncodeAt;
    private static long lastThumbAt;
    private static final int[] THUMB = new int[2304];
@@ -479,7 +473,7 @@ public final class StreamAndRecordEngine {
    }
 
    public static void onFrameEnd(Minecraft mc) {
-      if (captureBroken || inFlight) return;
+      if (captureBroken) return;
       try {
          RenderTarget rt = resolveTarget(mc);
          int w = rt != null ? rt.width : mc.getWindow().getWidth();
@@ -504,51 +498,21 @@ public final class StreamAndRecordEngine {
          if (needThumb) lastThumbAt = now;
 
          int bytes = w * h * 4;
-         if (rt != null && rt.getColorTexture() != null) {
-            if (readBuf == null || readBufBytes != bytes) {
-               if (readBuf != null) readBuf.close();
-               readBuf = RenderSystem.getDevice().createBuffer(() -> "csglive readback", GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, bytes);
-               readBufBytes = bytes;
-            }
-            CommandEncoder ce = RenderSystem.getDevice().createCommandEncoder();
-            inFlight = true;
-            ce.copyTextureToBuffer(rt.getColorTexture(), readBuf, 0, () -> {
-               try (GpuBuffer.MappedView view = ce.mapBuffer(readBuf, true, false)) {
-                  ByteBuffer data = view.data();
-                  if (needEncode && frame != null && FRAME_LOCK.tryLock()) {
-                     try {
-                        frame.put(0, data, 0, Math.min(Math.min(bytes, frameBytes), data.capacity()));
-                        ++framesCaptured;
-                     } finally {
-                        FRAME_LOCK.unlock();
-                     }
-                  }
-                  if (needThumb) sampleThumb(data, w, h);
-               } catch (Throwable t) {
-                  fail(t);
-               } finally {
-                  inFlight = false;
-               }
-            }, 0);
-         } else {
-            // OpenGL 3.3 direct backbuffer fallback for Minecraft 26.3
-            if (frame == null || frame.capacity() < bytes) {
-               frame = ByteBuffer.allocateDirect(bytes);
-            }
-            if (FRAME_LOCK.tryLock()) {
-               try {
-                  frame.position(0).limit(bytes);
-                  GL11.glReadBuffer(GL11.GL_BACK);
-                  GL11.glReadPixels(0, 0, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, frame);
-                  if (needEncode) ++framesCaptured;
-                  if (needThumb) sampleThumb(frame, w, h);
-               } finally {
-                  FRAME_LOCK.unlock();
-               }
+         if (frame == null || frame.capacity() < bytes) {
+            frame = ByteBuffer.allocateDirect(bytes);
+         }
+         if (FRAME_LOCK.tryLock()) {
+            try {
+               frame.position(0).limit(bytes);
+               GL11.glReadBuffer(GL11.GL_BACK);
+               GL11.glReadPixels(0, 0, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, frame);
+               if (needEncode) ++framesCaptured;
+               if (needThumb) sampleThumb(frame, w, h);
+            } finally {
+               FRAME_LOCK.unlock();
             }
          }
       } catch (Throwable t) {
-         inFlight = false;
          fail(t);
       }
    }
