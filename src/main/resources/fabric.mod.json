@@ -2,18 +2,17 @@
   "schemaVersion": 1,
   "id": "csglive",
   "version": "${version}",
-  "name": "CSG Live Studio",
-  "description": "OBS-free 1080p hardware-accelerated recorder & RTMP streamer with Title Screen, Mic capture and customizable UI overlays.",
+  "name": "CSG Live",
+  "description": "A dark creator dashboard for Minecraft, opened with F8.",
   "authors": [ "Codsquare Gaming" ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": [ "com.codsquare.csglive.CsgLiveClient" ]
+    "client": [ "com.codsquare.csglive.CsgLiveMod" ]
   },
-  "mixins": [ "csglive.mixins.json" ],
   "depends": {
     "fabricloader": ">=0.18.4",
-    "minecraft": "~26.3",
+    "minecraft": "~1.21.11",
     "java": ">=21"
   }
 }
