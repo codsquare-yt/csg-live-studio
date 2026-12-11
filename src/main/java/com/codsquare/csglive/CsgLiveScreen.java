@@ -7,7 +7,11 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 public final class CsgLiveScreen extends Screen {
    private static final int BACKGROUND = 0xFF070C12;
@@ -599,8 +603,10 @@ public final class CsgLiveScreen extends Screen {
    }
 
    @Override
-   public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (button == 0) {
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+      double mouseX = event.x();
+      double mouseY = event.y();
+      if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
          for (int i = hotspots.size() - 1; i >= 0; i--) {
             Hotspot hotspot = hotspots.get(i);
             if (hotspot.clipped && !inside(mouseX, mouseY, layout.contentX, layout.contentTop,
@@ -613,22 +619,22 @@ public final class CsgLiveScreen extends Screen {
          }
       }
       streamKeyFocused = false;
-      return super.mouseClicked(mouseX, mouseY, button);
+      return super.mouseClicked(event, doubleClick);
    }
 
    @Override
-   public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+   public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
       if (draggingChannel >= 0) {
-         updateVolume(draggingChannel, mouseX);
+         updateVolume(draggingChannel, event.x());
          return true;
       }
-      return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+      return super.mouseDragged(event, dragX, dragY);
    }
 
    @Override
-   public boolean mouseReleased(double mouseX, double mouseY, int button) {
+   public boolean mouseReleased(MouseButtonEvent event) {
       draggingChannel = -1;
-      return super.mouseReleased(mouseX, mouseY, button);
+      return super.mouseReleased(event);
    }
 
    @Override
@@ -644,8 +650,9 @@ public final class CsgLiveScreen extends Screen {
    }
 
    @Override
-   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-      if (keyCode == 256) {
+   public boolean keyPressed(KeyEvent event) {
+      int keyCode = event.key();
+      if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
          if (streamKeyFocused) {
             streamKeyFocused = false;
             return true;
@@ -654,25 +661,27 @@ public final class CsgLiveScreen extends Screen {
          return true;
       }
       if (streamKeyFocused) {
-         if (keyCode == 259 && !streamKey.isEmpty()) {
+         if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !streamKey.isEmpty()) {
             streamKey = streamKey.substring(0, streamKey.length() - 1);
             return true;
          }
-         if (keyCode == 257 || keyCode == 335) {
+         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             streamKeyFocused = false;
             return true;
          }
       }
-      return super.keyPressed(keyCode, scanCode, modifiers);
+      return super.keyPressed(event);
    }
 
    @Override
-   public boolean charTyped(char codePoint, int modifiers) {
-      if (streamKeyFocused && !Character.isISOControl(codePoint) && streamKey.length() < 128) {
-         streamKey += codePoint;
+   public boolean charTyped(CharacterEvent event) {
+      int codePoint = event.codepoint();
+      if (streamKeyFocused && Character.isValidCodePoint(codePoint)
+            && !Character.isISOControl(codePoint) && streamKey.length() < 128) {
+         streamKey += new String(Character.toChars(codePoint));
          return true;
       }
-      return super.charTyped(codePoint, modifiers);
+      return super.charTyped(event);
    }
 
    @Override

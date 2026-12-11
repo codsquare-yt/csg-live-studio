@@ -1,15 +1,19 @@
 package com.codsquare.csglive;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +25,19 @@ public final class CsgLiveMod implements ClientModInitializer {
    private static final Set<Screen> REGISTERED_SCREENS =
          Collections.newSetFromMap(new WeakHashMap<>());
    private static boolean f8Down;
+   private static KeyMapping openDashboardKey;
 
    @Override
    public void onInitializeClient() {
+      KeyMapping.Category category = KeyMapping.Category.register(
+            Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+      openDashboardKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.csglive.open_dashboard",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_F8,
+            category
+      ));
+
       ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
          if (REGISTERED_SCREENS.add(screen)) {
             ScreenKeyboardEvents.beforeKeyPress(screen).register((currentScreen, keyEvent) -> {
@@ -36,12 +50,14 @@ public final class CsgLiveMod implements ClientModInitializer {
       });
 
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
-         long window = client.getWindow().getWindow();
-         boolean pressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_F8) == GLFW.GLFW_PRESS;
-         if (pressed && !f8Down && client.player != null && client.screen == null) {
-            toggleDashboard(client, null);
+         if (!openDashboardKey.isDown()) {
+            f8Down = false;
          }
-         f8Down = pressed;
+         while (openDashboardKey.consumeClick()) {
+            if (client.player != null && client.screen == null) {
+               toggleDashboard(client, null);
+            }
+         }
       });
    }
 
